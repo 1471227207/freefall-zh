@@ -259,7 +259,7 @@ final class AppState: ObservableObject {
     /// "Play a test reply" (onboarding and Settings > Voice): one fixed line in
     /// the picked voice. No microphone, no brain. The cloud voice sends only
     /// this line to OpenAI, and only with its key saved; otherwise it plays on this Mac.
-    static let testReplyText = "你好，我是 Freefall。按住说话快捷键，告诉我你要做什么。"
+    static let testReplyText = L("Hi, I'm Freefall. Hold the talk keys and tell me what to do.")
     var testVoice: SpeechEngine?
 
     func playTestReply(_ text: String = AppState.testReplyText) {
@@ -375,7 +375,7 @@ final class AppState: ObservableObject {
     private var stopAudioWatch: (() -> Void)?
     private var audioGeneration = 0
     private var audioWarningShowing = false
-    static let noAudioWarning = "没有麦克风音频"
+    static let noAudioWarning = L("No microphone audio")
     var confirmStarted: [String: Date] = [:]
     /// The brain session task and command ids belong to (set on connect).
     var brainSession: String?
@@ -591,7 +591,7 @@ final class AppState: ObservableObject {
     var missingKey: String? {
         let p = BrainLaunch.provider(named: provider)
         guard let account = p.keyAccount, !KeychainStore.has(account: account) else { return nil }
-        return "\(p.name) 需要密钥。请在“设置”>“模型”中粘贴。"
+        return LF("%@ needs a key. Paste it in Settings > Models.", p.name)
     }
 
     var current: TaskRecord? { tasks.first { $0.state == "active" } }
@@ -618,7 +618,7 @@ final class AppState: ObservableObject {
             return
         }
         guard let url = BrainLaunch.sessionURL(brainURL) else {
-            let why = "请在“设置”>“大脑”中输入有效的 ws:// 或 wss:// 地址。"
+            let why = L("Enter a valid ws:// or wss:// address in Settings > Brain.")
             status = .unreachable(why)
             brainNote = why
             failPending(why)
@@ -631,7 +631,7 @@ final class AppState: ObservableObject {
             openSession(at: url)
             return
         }
-        brainNote = brain.running ? nil : "正在启动大脑"
+        brainNote = brain.running ? nil : L("Starting the brain")
         ensureBrain(url.absoluteString) { [weak self] outcome in
             // A newer connect() owns the session now; this completion is stale.
             guard let self, self.connectionAttempt == attempt else { return }
@@ -678,7 +678,7 @@ final class AppState: ObservableObject {
     private func endLiveWithoutSession() {
         guard live else { return }
         endLive(notify: false)
-        overlay.model.showError("没有可连接的大脑：实时已关闭")
+        overlay.model.showError(L("No brain to talk to: Live is off"))
     }
 
     /// A key or the model changed: restart the brain we started so it picks them up.
@@ -816,7 +816,7 @@ final class AppState: ObservableObject {
         }
         s.events.liveState = { [weak self, weak s] l in
             guard let self, let s, self.session === s else { return }
-            self.liveDetail = l.error ?? l.provider.map { "\($0.split(separator: ":").last ?? "") · \(Int((l.fps ?? 1).rounded())) fps" }
+            self.liveDetail = l.error ?? l.provider.map { LF("%@ · %ld fps", String($0.split(separator: ":").last ?? ""), Int((l.fps ?? 1).rounded())) }
             if !l.on && self.live { self.endLive(notify: false) }
         }
         s.events.say = { [weak self] text in
@@ -874,7 +874,7 @@ final class AppState: ObservableObject {
     /// the picked model, or the scripted Demo model when no key is set.
     func runDemo() {
         if let missing = missingKey {
-            demo = .failed(missing + " 或者返回并选择演示模型。")
+            demo = .failed(LF("%@ Or go back and pick the Demo model.", missing))
             return
         }
         demo = .running
@@ -910,7 +910,7 @@ final class AppState: ObservableObject {
         let key = TaskBook.run(session: brainSession, task: t.task_id)
         let planned = tasks.first { $0.run == key }?.steps.count ?? 0
         demo = t.state == "done" ? .done(planned: planned, said: demoSaid)
-            : .failed(t.notes?.last ?? "演练在完成前停止了。")
+            : .failed(t.notes?.last ?? L("The dry run stopped before it finished."))
         forcedMode = nil
         connect()
     }
@@ -994,8 +994,8 @@ final class AppState: ObservableObject {
     /// No PCM for this long (the warning came at `MicrophoneAudioWatch`'s
     /// 2 s, then 10 s more): the capture is stopped, with a clear message.
     static let micStopAfter: TimeInterval = MicrophoneAudioWatch.defaultTimeout + 10
-    static let liveMicStopped = "麦克风已停止：实时已关闭"
-    static let talkMicStopped = "麦克风已停止：没有声音"
+    static let liveMicStopped = L("Microphone stopped: Live is off")
+    static let talkMicStopped = L("Microphone stopped: no sound")
 
     /// Called while capture is active: warns once no PCM arrived for the
     /// watchdog's timeout, keeps the warning on the pill while the stall goes
@@ -1039,7 +1039,7 @@ final class AppState: ObservableObject {
         // this Mac (the brain refuses it too), before asking for any consent.
         if voiceKeptLocal || voiceStaysLocal {
             wantsLive = false
-            overlay.model.showError("语音保留在这台 Mac 上：实时已关闭")
+            overlay.model.showError(L("Voice stays on this Mac: Live is off"))
             return
         }
         // The Live model's company must be in what the user accepted; if it
@@ -1055,11 +1055,11 @@ final class AppState: ObservableObject {
         beginAudioCapture(requiresLive: true)
         do { try mic.start() } catch {
             endAudioCapture()
-            overlay.model.showError("麦克风不可用")
+            overlay.model.showError(L("Microphone unavailable"))
             return
         }
         live = true
-        liveDetail = "正在启动"
+        liveDetail = L("Starting")
         if let session, status == .connected { session.startLive(provider: LiveProviders.forApp(liveProvider)) } else if status != .connecting { connect() }
         overlay.model.set(state: .listening)
     }
@@ -1090,7 +1090,7 @@ final class AppState: ObservableObject {
             overlay.model.set(state: .listening)
         } catch {
             endAudioCapture()
-            overlay.model.showError("麦克风不可用")
+            overlay.model.showError(L("Microphone unavailable"))
         }
     }
 
@@ -1166,7 +1166,7 @@ final class AppState: ObservableObject {
 
     func copyAnswer() {
         guard let answer else { return }
-        answerNote = AnswerActions.copy(answer, to: pasteboard) ? "已复制" : "无法复制"
+        answerNote = AnswerActions.copy(answer, to: pasteboard) ? L("Copied") : L("Could not copy")
     }
 
     /// Type the answer into the focused field of the app the user was in.
@@ -1176,14 +1176,14 @@ final class AppState: ObservableObject {
     func insertAnswer(after delay: TimeInterval = 0.35) {
         guard let answer else { return }
         guard let session, status == .connected else {
-            answerNote = "未连接大脑。"
+            answerNote = L("Not connected to the brain.")
             return
         }
         NSApp.deactivate()
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self, self.session === session else { return }
             self.insertPending = session.insertAnswer(answer)
-            self.answerNote = self.insertPending ? "正在插入" : "没有可插入的内容"
+            self.answerNote = self.insertPending ? L("Inserting") : L("Nothing to insert")
         }
     }
 
@@ -1193,7 +1193,7 @@ final class AppState: ObservableObject {
     func insertFinished(ok: Bool, dryRun: Bool) {
         guard insertPending else { return }
         insertPending = false
-        answerNote = !ok ? "插入未执行" : dryRun ? "演练：已计划，未输入任何内容" : "已插入"
+        answerNote = !ok ? L("Insert did not run") : dryRun ? L("Dry run: planned, nothing typed") : L("Inserted")
     }
 
     /// Task ids of this session already in memory (ids restart per brain session).
@@ -1254,24 +1254,24 @@ extension Step {
     static func words(for line: String) -> String {
         guard let c = CommandParser.parse(line)?.command else { return line }
         switch c {
-        case .type(let t): return "输入了“\(t)”"
-        case .click: return "已点击"
-        case .double: return "已双击"
-        case .press(let k): return "已按下 \(k.joined(separator: "+"))"
-        case .scroll: return "已滚动"
-        case .drag: return "已拖动"
-        case .move: return "已移动"
-        case .wait(let ms): return "已等待 \(ms) 毫秒"
-        case .say(let t): return "说“\(t)”"
-        case .done(let t): return t.isEmpty ? "已完成" : t
-        case .inspect: return "仔细查看"
-        case .pressElement: return "已按下"
-        case .typeElement(_, let t): return "输入了“\(t)”"
-        case .focusElement: return "已聚焦"
-        case .open(let name): return "已打开 \(name)"
-        case .pointAt(_, _, let l), .pointElement(_, let l): return l.isEmpty ? "已指向" : "指向“\(l)”"
+        case .type(let t): return LF("Typed \"%@\"", t)
+        case .click: return L("Clicked")
+        case .double: return L("Double-clicked")
+        case .press(let k): return LF("Pressed %@", k.joined(separator: "+"))
+        case .scroll: return L("Scrolled")
+        case .drag: return L("Dragged")
+        case .move: return L("Moved")
+        case .wait(let ms): return LF("Waited %ld ms", ms)
+        case .say(let t): return LF("Said \"%@\"", t)
+        case .done(let t): return t.isEmpty ? L("Done") : t
+        case .inspect: return L("Looked closer")
+        case .pressElement: return L("Pressed")
+        case .typeElement(_, let t): return LF("Typed \"%@\"", t)
+        case .focusElement: return L("Focused")
+        case .open(let name): return LF("Opened %@", name)
+        case .pointAt(_, _, let l), .pointElement(_, let l): return l.isEmpty ? L("Pointed") : LF("Pointed at \"%@\"", l)
         case .draw(let d): return DrawWords.done(d)
-        case .clearInk: return "已清除标注"
+        case .clearInk: return L("Cleared the drawings")
         default: return line
         }
     }

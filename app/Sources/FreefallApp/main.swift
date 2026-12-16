@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// Built-in updates (design: src/freefall/update.py): nothing is asked until the user clicks
     /// "Check for Updates…" or turns on the daily check.
     var updates: UpdateController?
-    let updateItem = NSMenuItem(title: "检查更新…", action: nil, keyEquivalent: "")
+    let updateItem = NSMenuItem(title: L("Check for Updates…"), action: nil, keyEquivalent: "")
 
     /// An accessory app shows no menu bar, but AppKit still finds the editing shortcuts
     /// (Cmd+V, Cmd+C, Cmd+A, Cmd+Z) through the main menu's key equivalents. Without one,
@@ -45,18 +45,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         updateItem.action = #selector(UpdateController.menuAction)
         appMenu.addItem(updateItem)
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "退出 Freefall", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: L("Quit Freefall"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
         let editItem = NSMenuItem()
-        let edit = NSMenu(title: "编辑")
-        edit.addItem(withTitle: "撤销", action: Selector(("undo:")), keyEquivalent: "z")
-        edit.addItem(withTitle: "重做", action: Selector(("redo:")), keyEquivalent: "Z")
+        let edit = NSMenu(title: L("Edit"))
+        edit.addItem(withTitle: L("Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: L("Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
         edit.addItem(.separator())
-        edit.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "复制", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: L("Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: L("Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: L("Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: L("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = edit
         main.addItem(editItem)
         NSApp.mainMenu = main
@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         item.button?.target = self
         item.button?.action = #selector(togglePopover)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        item.button?.setAccessibilityLabel("Freefall")
+        item.button?.setAccessibilityLabel(L("Freefall"))
         statusItem = item
 
         popover.behavior = .transient
@@ -232,14 +232,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         host.view.setFrameSize(host.preferredContentSize)  // placed from its real size, as the popover
         let p = NSPanel(contentViewController: host)
         p.styleMask = [.titled, .closable, .fullSizeContentView]
-        p.title = "Freefall"
+        p.title = L("Freefall")
         p.titleVisibility = .hidden
         p.titlebarAppearsTransparent = true
         p.level = .floating
         p.hidesOnDeactivate = false
         p.isReleasedWhenClosed = false
         p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        p.setAccessibilityLabel("Freefall 命令框")
+        p.setAccessibilityLabel(L("Freefall command box"))
         p.setFrameOrigin(CommandBox.floatingOrigin(size: p.frame.size, visibleFrame: screen.visibleFrame))
         stopPanelWatch()
         let center = NotificationCenter.default
@@ -304,7 +304,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         state.openShortcutNote = openProblem
         let held = systemHolds(talk)
         state.shortcutNote = !taken.isEmpty
-            ? "\(taken.joined(separator: " 和 ")) 已被其他应用占用。请选择其他快捷键。"
+            ? LF("%@ is already used by another app. Pick another shortcut.",
+                 taken.joined(separator: L(" and ")))
             : (held ? SystemShortcuts.note(talk) : nil)
     }
 
@@ -321,19 +322,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let activity = state.menuBarActivity
         b.image = StatusIcon.image(running: activity.isActive)
         let label = activity.displayLabel
-        let word = label == .idle ? "" : "，\(label.word)"
+        let word = label == .idle ? "" : LF(", %@", label.word)
         if state.status == .connected {
             item.length = NSStatusItem.variableLength
             b.imagePosition = .imageLeading
             b.title = " " + state.menuBarTitle
-            b.toolTip = "\(state.sendingText)。按住 \(state.companion.talk.display) 说话。"
-            b.setAccessibilityLabel("Freefall\(word)。\(state.sendingText)")
+            b.toolTip = LF("%@. Hold %@ to talk.", state.sendingText, state.companion.talk.display)
+            b.setAccessibilityLabel(LF("Freefall%@. %@", word, state.sendingText))
         } else {
             item.length = NSStatusItem.squareLength
             b.title = ""
             b.imagePosition = .imageOnly
-            b.toolTip = "Freefall：按住 \(state.companion.talk.display) 说话。未发送任何内容。"
-            b.setAccessibilityLabel("Freefall\(word)")
+            b.toolTip = LF("Freefall: hold %@ to talk. Not sending anything.", state.companion.talk.display)
+            b.setAccessibilityLabel(LF("Freefall%@", word))
         }
     }
 
@@ -363,17 +364,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             check.isEnabled = u.menuEnabled
             m.addItem(check)
             if let old = u.installer.rollbackVersion {
-                let back = NSMenuItem(title: "回退到 Freefall \(old)…", action: #selector(UpdateController.rollbackAction),
+                let back = NSMenuItem(title: LF("Go back to Freefall %@…", old), action: #selector(UpdateController.rollbackAction),
                                       keyEquivalent: "")
                 back.target = u
                 m.addItem(back)
             }
             m.addItem(.separator())
         }
-        let settings = NSMenuItem(title: "设置…", action: #selector(openSettingsWindow), keyEquivalent: ",")
+        let settings = NSMenuItem(title: L("Settings…"), action: #selector(openSettingsWindow), keyEquivalent: ",")
         settings.target = self
         m.addItem(settings)
-        m.addItem(withTitle: "退出 Freefall", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        m.addItem(withTitle: L("Quit Freefall"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return m
     }
 
@@ -409,7 +410,7 @@ enum AppWindows {
     static func make(_ name: String, state: AppState, onboardingDone: @escaping () -> Void = {}) -> NSWindow {
         let view: AnyView
         var style: NSWindow.StyleMask = [.titled, .closable, .miniaturizable]
-        var title = "Freefall"
+        var title = L("Freefall")
         switch name {
         case "onboarding":
             // A first run picks up where it left off (a relaunch for Screen
@@ -422,15 +423,15 @@ enum AppWindows {
             style.insert(.fullSizeContentView)
         case "settings":
             view = AnyView(SettingsView(state: state))
-            title = "设置"
+            title = L("Settings")
             style.insert(.fullSizeContentView)
         case "history":
             view = AnyView(HistoryView(state: state))
-            title = "历史记录"
+            title = L("History")
             style.insert(.fullSizeContentView)
         case "disclosure":
             view = AnyView(DisclosureView(state: state, done: onboardingDone))
-            title = "Freefall 发送的内容"
+            title = L("What Freefall sends")
         default:
             view = AnyView(PopoverView(state: state).background(.regularMaterial))
         }

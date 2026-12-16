@@ -1,0 +1,4 @@
+/* Freefall localization resources.
+   English is the source language. Keys are the English UI text, so English
+   needs no entries: L() and LF() return the key when no translation exists.
+   Add translations in <language-code>.lproj/Localizable.strings. */

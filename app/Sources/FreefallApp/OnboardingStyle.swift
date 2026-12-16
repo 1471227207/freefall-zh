@@ -183,7 +183,7 @@ struct OBChoiceCard: View {
                     Text(title).font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
                     Spacer(minLength: 4)
                     if selected {
-                        Label("已选择", systemImage: "checkmark.circle.fill")
+                        Label(L("Selected"), systemImage: "checkmark.circle.fill")
                             .font(.system(.callout, weight: .semibold)).foregroundStyle(OB.accentText)
                             .labelStyle(.titleAndIcon)
                     }
@@ -203,8 +203,8 @@ struct OBChoiceCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .obControl(title, hint: [line, footnote].compactMap { $0 }.joined(separator: "。"),
-                   value: selected ? "已选择" : "未选择")
+        .obControl(title, hint: [line, footnote].compactMap { $0 }.joined(separator: L(". ")),
+                   value: selected ? L("Selected") : L("Not selected"))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
@@ -233,8 +233,8 @@ struct OBSegments<V: Hashable>: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .obControl("\(label)：\(o.title)", hint: "选择 \(o.title)，用于 \(label.lowercased())",
-                           value: on ? "已选择" : "未选择")
+                .obControl(LF("%@: %@", label, o.title), hint: LF("Choose %@ for %@", o.title, label.lowercased()),
+                           value: on ? L("Selected") : L("Not selected"))
                 .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             }
         }
@@ -260,7 +260,7 @@ struct OBSwitch: View {
                     }
                 }
                 Spacer(minLength: 8)
-                Text(isOn ? "开启" : "关闭").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
+                Text(isOn ? L("On") : L("Off")).font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
                 ZStack(alignment: isOn ? .trailing : .leading) {
                     Capsule().fill(isOn ? OB.action : OB.line).frame(width: 38, height: 22)
                     Circle().fill(.white).frame(width: 18, height: 18).padding(2)
@@ -271,7 +271,7 @@ struct OBSwitch: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .obControl(title, hint: hint, value: isOn ? "开启" : "关闭")
+        .obControl(title, hint: hint, value: isOn ? L("On") : L("Off"))
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -279,8 +279,8 @@ struct OBSwitch: View {
 /// "On" with a check, or "Off" with an empty circle.
 struct OBStatusTag: View {
     let on: Bool
-    var onText = "开启"
-    var offText = "关闭"
+    var onText = L("On")
+    var offText = L("Off")
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 13, weight: .semibold))

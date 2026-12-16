@@ -119,25 +119,25 @@ struct SpeechRecognitionSection: View {
     @StateObject private var models = SpeechModels()
 
     var body: some View {
-        Section(header: FormHeader("语音识别")) {
-            Picker("语音识别使用", selection: $state.speechModel) {
-                Text("云端").tag("")
+        Section(header: FormHeader(L("Speech recognition"))) {
+            Picker(L("Understand speech with"), selection: $state.speechModel) {
+                Text(L("Cloud")).tag("")
                 ForEach(LocalSpeechModel.all.filter { models.state($0.id) == .ready || $0.id == state.speechModel }) {
-                    Text($0.name + "（本机）").tag($0.id)
+                    Text(LF("%@ (on this Mac)", $0.name)).tag($0.id)
                 }
             }
             Text(note).font(T.callout).foregroundStyle(P.ink2)
         }
         .onAppear { models.refresh() }
-        Section(header: FormHeader("本机模型")) {
+        Section(header: FormHeader(L("Models on this Mac"))) {
             if models.available {
                 if models.needsRuntime {
-                    Text("设备端语音识别不包含在此大脑中。Freefall.dmg 已包含该功能；如果是从源代码安装并使用 Python 3.12 或 3.13，请在 Freefall 文件夹中运行：make app")
+                    Text(L("On-device speech is not part of this brain. Freefall.dmg includes it; for a source install with Python 3.12 or 3.13, run in the Freefall folder: make app"))
                         .font(T.callout).foregroundStyle(P.ink2)
                 }
                 ForEach(LocalSpeechModel.all) { row($0) }
             } else {
-                Text("设备端语音识别需要 Python 3.12 或 3.13。请安装 Python 3.13，删除 Freefall 文件夹中的 .venv 文件夹，然后运行：make app")
+                Text(L("On-device speech needs Python 3.12 or 3.13. Install Python 3.13, delete the .venv folder in the Freefall folder, then run: make app"))
                     .font(T.callout).foregroundStyle(P.ink2)
             }
         }
@@ -152,15 +152,15 @@ struct SpeechRecognitionSection: View {
                 switch models.state(m.id) {
                 case .checking, .unavailable: ProgressView().controlSize(.small)
                 case .missing, .failed:
-                    Button("下载") { models.install(m.id) { state.speechModel = m.id } }
+                    Button(L("Download")) { models.install(m.id) { state.speechModel = m.id } }
                         .disabled(models.working != nil || models.needsRuntime)
                 case .downloading(let p):
                     ProgressView(value: p).frame(width: 110)
-                    Text("\(Int(p * 100)) %").font(T.mono.monospacedDigit()).foregroundStyle(P.ink2)
-                    Button("取消") { models.cancel() }
+                    Text(LF("%ld %%", Int(p * 100))).font(T.mono.monospacedDigit()).foregroundStyle(P.ink2)
+                    Button(L("Cancel")) { models.cancel() }
                 case .ready:
-                    if state.speechModel == m.id { Text("使用中").font(T.caption).foregroundStyle(P.landed) }
-                    Button("移除") {
+                    if state.speechModel == m.id { Text(L("In use")).font(T.caption).foregroundStyle(P.landed) }
+                    Button(L("Remove")) {
                         if state.speechModel == m.id { state.speechModel = "" }
                         models.remove(m.id)
                     }
@@ -175,7 +175,7 @@ struct SpeechRecognitionSection: View {
 
     var note: String {
         state.speechModel.isEmpty
-            ? "你的语音会发送到云端服务。请在下方下载一个模型（来自 Hugging Face），改为在这台 Mac 上转写，无需密钥。"
-            : "用于说话快捷键。你的语音会保留在这台 Mac 上；你说的话转成的文字仍会发送给你的模型。使用本机模型时，实时模式会保持关闭，因为它会把你的语音串流到它的模型。"
+            ? L("Your voice goes to a cloud service. Download a model below (from Hugging Face) to transcribe on this Mac instead, with no key.")
+            : L("Used for the talk keys. Your voice stays on this Mac; the text of what you say still goes to your model. Live mode stays off while a model here is in use, because it streams your voice to its model.")
     }
 }
